@@ -80,29 +80,44 @@ Step-by-step PagerDuty account setup:
 
 ### Codex Integration
 
-You can configure this MCP server directly in Codex's `config.toml` file.
+You can configure this MCP server in Codex CLI or the Codex IDE extension. Both read the same config file (`~/.codex/config.toml` on macOS/Linux, `%USERPROFILE%\.codex\config.toml` on Windows).
 
-1. Locate or create your Codex configuration file at `~/.codex/config.toml`.
-2. Add the following configuration:
+1. Locate or create your Codex configuration file.
+2. Add the following TOML (the table name must be `mcp_servers`, not `mcpServers`):
 
-    ```bash
+    ```toml
     [mcp_servers.pagerduty-mcp]
     command = "uvx"
     args = ["pagerduty-mcp", "--enable-write-tools"]
+    # Optional: uvx may exceed Codex's default 10s startup timeout on first install
+    startup_timeout_sec = 30
 
     [mcp_servers.pagerduty-mcp.env]
     PAGERDUTY_USER_API_KEY = "your-pagerduty-api-key-here"
+    PAGERDUTY_API_HOST = "https://api.pagerduty.com"
+    # If your PagerDuty account is located in the EU, use https://api.eu.pagerduty.com
     ```
 
-3. Replace `your-pagerduty-api-key-here` with your PagerDuty User API Token, then restart Codex.
+3. Replace `your-pagerduty-api-key-here` with your PagerDuty User API Token, then restart Codex (or start a new CLI session).
+4. In a Codex session, run `/mcp` to confirm `pagerduty-mcp` is connected and its tools are listed.
 
-> **Security Note:** This configuration stores the API token in plain text. Ensure `~/.codex/config.toml` is readable only by your user account.
+To avoid storing the token in the config file, omit the `[mcp_servers.pagerduty-mcp.env]` table, export `PAGERDUTY_USER_API_KEY` in your shell, and whitelist it:
 
-Alternatively, register the server from the command line:
+```toml
+[mcp_servers.pagerduty-mcp]
+command = "uvx"
+args = ["pagerduty-mcp", "--enable-write-tools"]
+env_vars = ["PAGERDUTY_USER_API_KEY", "PAGERDUTY_API_HOST"]
+```
+
+> **Security Note:** Values in `[mcp_servers.pagerduty-mcp.env]` are stored in plain text. Prefer `env_vars` when the token is already in your environment, and ensure the config file is readable only by your user account.
+
+Alternatively, register the server from the command line (`--` separates Codex flags from the stdio server command):
 
 ```bash
 codex mcp add pagerduty-mcp \
   --env PAGERDUTY_USER_API_KEY="your-pagerduty-api-key-here" \
+  --env PAGERDUTY_API_HOST="https://api.pagerduty.com" \
   -- uvx pagerduty-mcp --enable-write-tools
 ```
 
